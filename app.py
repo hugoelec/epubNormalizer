@@ -763,7 +763,15 @@ class EpubModifierApp(tk.Tk):
         if 0 <= index < len(self.output_packages):
             del self.output_packages[index]
             self.populate_output()
-            self.set_out_preview("")
+            if self.output_packages:
+                next_index = min(index, len(self.output_packages) - 1)
+                next_iid = f"package-{next_index}"
+                self.package_tree.focus(next_iid)
+                self.package_tree.selection_set(next_iid)
+                self.package_tree.see(next_iid)
+                self.set_out_preview(self.output_packages[next_index].content)
+            else:
+                self.set_out_preview("")
 
     def get_selected_package(self) -> OutputPackage | None:
         selected = self.package_tree.selection()

@@ -47,6 +47,24 @@ py app.py
 9. Review generated packages in the `Output` pane.
 10. Choose `File > Export EPUB...` to save a new EPUB.
 
+## Screenshots
+
+### Load and Review Source XHTML
+
+![Open EPUB and review XHTML list](img/exp1.jpg)
+
+### Select TOC Anchors or XHTML Files
+
+![Select TOC anchors or source files](img/exp2.jpg)
+
+### Build Output Packages
+
+![Build output packages from selected chapters](img/exp3.jpg)
+
+### Export Normalized EPUB
+
+![Export normalized EPUB from output packages](img/exp4.jpg)
+
 ## Interface Notes
 
 - `XHTML` shows the actual content files found in the EPUB.
