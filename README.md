@@ -91,3 +91,9 @@ xhtml_tools.py   XHTML cleanup, preview text, filename/path helpers
 This tool focuses on practical EPUB restructuring rather than full EPUB editing. It preserves selected chapter content and images, then writes a new EPUB with generated OPF, nav, and NCX files.
 
 It does not aim to preserve every original metadata field, stylesheet, script, or publisher-specific EPUB feature.
+
+## License
+
+Copyright (C) 2026 hugoelec
+
+This project is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for details.
