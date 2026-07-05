@@ -1,0 +1,2 @@
+# No third-party packages are required.
+# The app uses Python's standard library: tkinter, zipfile, pathlib, and xml.etree.
