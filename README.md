@@ -2,11 +2,11 @@
 
 epubNormalizer is a small desktop tool for reorganizing EPUB chapter XHTML files and exporting a cleaner EPUB package.
 
-It is built with Python's standard library and Tkinter, so it does not require third-party Python packages.
+It is built with Python and Tkinter. Drag-and-drop file opening uses `tkinterdnd2`.
 
 ## What It Does
 
-- Opens an `.epub` file and reads its OPF package metadata.
+- Opens an `.epub` file from the menu or by dragging it into the window, then reads its OPF package metadata.
 - Lists XHTML/HTML resources in spine order.
 - Reads NCX/nav table-of-contents entries when available.
 - Lets you select one or more XHTML or TOC entries.
@@ -19,8 +19,13 @@ It is built with Python's standard library and Tkinter, so it does not require t
 
 - Python 3.10 or newer recommended
 - Tkinter, included with most standard Python installs
+- `tkinterdnd2`, used for drag-and-drop file opening
 
-No third-party dependencies are required.
+Install dependencies with:
+
+```bash
+pip install -r requirements.txt
+```
 
 ## Run
 
@@ -37,7 +42,7 @@ py app.py
 ## Basic Workflow
 
 1. Open the app.
-2. Choose `File > Open EPUB...`.
+2. Choose `File > Open EPUB...`, or drag an `.epub` file into the app window.
 3. Review the `XHTML` tab for source chapter files.
 4. Review the `TOC` tab for table-of-contents entries and anchor-based slices.
 5. Check the items you want to export.

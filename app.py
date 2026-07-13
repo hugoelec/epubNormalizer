@@ -7,6 +7,13 @@ import tkinter as tk
 import traceback
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
+from urllib.parse import unquote, urlparse
+
+try:
+    from tkinterdnd2 import DND_FILES, TkinterDnD
+except ImportError:
+    DND_FILES = None
+    TkinterDnD = None
 
 from epub_reader import parse_epub
 from epub_writer import export_epub
@@ -24,6 +31,7 @@ from xhtml_tools import (
 
 
 SETTINGS_FILE = "app_settings.json"
+BaseTk = TkinterDnD.Tk if TkinterDnD else tk.Tk
 
 
 class HtmlPreview:
@@ -49,7 +57,7 @@ class HtmlPreview:
         self.text_widget.configure(state=tk.DISABLED)
 
 
-class EpubModifierApp(tk.Tk):
+class EpubModifierApp(BaseTk):
     def __init__(self) -> None:
         super().__init__()
         self.title("EPUB XHTML Modifier")
@@ -73,13 +81,19 @@ class EpubModifierApp(tk.Tk):
         self.output_packages: list[OutputPackage] = []
         self.package_name = tk.StringVar()
         self.use_original_name = tk.BooleanVar(value=False)
-        self.status_text = tk.StringVar(value="Status: Open an EPUB file to begin.")
+        self.status_text = tk.StringVar(value=self.initial_status_text())
 
         self.create_menu()
         self.create_toolbar()
         self.create_main_area()
         self.create_status_bar()
+        self.setup_drag_and_drop()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
+
+    def initial_status_text(self) -> str:
+        if DND_FILES is None:
+            return "Status: Open an EPUB file to begin."
+        return "Status: Open an EPUB file or drag one into the window to begin."
 
     def create_menu(self) -> None:
         menu_bar = tk.Menu(self)
@@ -120,7 +134,7 @@ class EpubModifierApp(tk.Tk):
         ttk.Button(toolbar, text="=> Package", command=self.package_checked_items).pack(side=tk.LEFT, padx=(16, 0))
         ttk.Button(toolbar, text="As it is =>", command=self.package_checked_items_as_is).pack(side=tk.LEFT, padx=(8, 0))
         ttk.Checkbutton(toolbar, text="Use orig name", variable=self.use_original_name).pack(side=tk.LEFT, padx=(8, 0))
-        ttk.Button(toolbar, text="Delete", command=self.delete_selected_package).pack(side=tk.RIGHT, padx=(8, 0))
+        ttk.Button(toolbar, text="Export EPUB", command=self.export_epub_file).pack(side=tk.RIGHT, padx=(8, 0))
 
     def create_main_area(self) -> None:
         paned = ttk.PanedWindow(self, orient=tk.HORIZONTAL)
@@ -135,7 +149,13 @@ class EpubModifierApp(tk.Tk):
         self.input_tabs.pack(fill=tk.BOTH, expand=True)
         self.create_input_tabs()
 
-        ttk.Label(output_frame, text="Output").pack(anchor=tk.W)
+        output_header = ttk.Frame(output_frame)
+        output_header.pack(fill=tk.X)
+        for column in range(3):
+            output_header.columnconfigure(column, weight=1, uniform="output_header")
+        ttk.Label(output_header, text="Output").grid(row=0, column=0, sticky=tk.W)
+        ttk.Button(output_header, text="Delete", command=self.delete_selected_package).grid(row=0, column=1)
+
         self.output_tabs = ttk.Notebook(output_frame)
         self.output_tabs.pack(fill=tk.BOTH, expand=True)
         self.create_output_tabs()
@@ -258,6 +278,25 @@ class EpubModifierApp(tk.Tk):
     def create_status_bar(self) -> None:
         ttk.Label(self, textvariable=self.status_text, anchor=tk.W, padding=(8, 4)).pack(fill=tk.X, side=tk.BOTTOM)
 
+    def setup_drag_and_drop(self) -> None:
+        if DND_FILES is None:
+            return
+
+        widgets = (
+            self,
+            self.input_tabs,
+            self.output_tabs,
+            self.xhtml_tree,
+            self.toc_tree,
+            self.package_tree,
+        )
+        for widget in widgets:
+            try:
+                widget.drop_target_register(DND_FILES)
+                widget.dnd_bind("<<Drop>>", self.on_file_drop)
+            except (AttributeError, tk.TclError):
+                pass
+
     def open_epub(self) -> None:
         path = filedialog.askopenfilename(
             title="Open EPUB",
@@ -265,8 +304,36 @@ class EpubModifierApp(tk.Tk):
         )
         if not path:
             return
+        self.load_epub_path(Path(path))
+
+    def on_file_drop(self, event: tk.Event) -> str:
+        dropped_paths = [self.dropped_path_to_path(path) for path in self.tk.splitlist(event.data)]
+        epub_paths = [path for path in dropped_paths if path.suffix.lower() == ".epub"]
+        if not epub_paths:
+            messagebox.showinfo("Open EPUB", "Drop an .epub file to open it.")
+            return "break"
+
+        self.load_epub_path(epub_paths[0])
+        return "break"
+
+    def dropped_path_to_path(self, raw_path: str) -> Path:
+        if raw_path.startswith("file://"):
+            parsed = urlparse(raw_path)
+            path = unquote(parsed.path)
+            if sys.platform.startswith("win") and path.startswith("/") and len(path) > 2 and path[2] == ":":
+                path = path[1:]
+            return Path(path)
+        return Path(raw_path)
+
+    def load_epub_path(self, path: Path) -> None:
+        if path.suffix.lower() != ".epub":
+            messagebox.showinfo("Open EPUB", "Choose an .epub file.")
+            return
+        if not path.is_file():
+            messagebox.showerror("Open EPUB failed", f"File not found:\n{path}")
+            return
         try:
-            self.book = parse_epub(Path(path))
+            self.book = parse_epub(path)
         except Exception as exc:
             messagebox.showerror("Open EPUB failed", str(exc))
             return
